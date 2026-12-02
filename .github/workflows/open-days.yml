@@ -9,15 +9,18 @@
 # payloads in d/days.json. It needs no dependencies and no secrets, and it
 # commits only when something changed.
 #
-# Two schedules because cron runs in UTC: 07:20 UTC is 00:20 in summer (PDT)
-# and 08:20 UTC is 00:20 in winter (PST). Whichever runs before Pacific
-# midnight finds nothing new and commits nothing.
+# Every two hours, because GitHub delays scheduled runs: in late November 2026
+# the 07:20 and 08:20 UTC runs fired 9 to 21 hours late (the Dec 1 slots ran
+# at 04:41 and 05:47 UTC on Dec 2, still Dec 1 in Pacific time), so a day
+# could stay sealed until the next evening. A run that finds nothing new
+# commits nothing, and 07:20 / 09:20 UTC still land just after Pacific
+# midnight in summer (00:20 PDT) and winter (01:20 PST).
 name: Open past days
 
 on:
   schedule:
+    - cron: "20 */2 * * *"
     - cron: "20 7 * * *"
-    - cron: "20 8 * * *"
   workflow_dispatch:
 
 permissions:
@@ -65,3 +68,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages build request refused; check the Pages source setting."
+
+      # Tell Bing (ChatGPT search reads its index) and the other IndexNow
+      # engines which pages just opened. Waits for Pages to publish first.
+      # tools/indexnow.mjs never fails the run.
+      - name: Ping IndexNow with the pages that opened
+        if: steps.commit.outputs.pushed == '1'
+        run: |
+          sleep 120
+          node tools/indexnow.mjs --site .

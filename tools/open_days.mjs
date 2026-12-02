@@ -566,15 +566,24 @@ ${footer('../../')}
 }
 
 // ---------------------------------------------------------------- sitemap, robots, home links
-function sitemap(ctx, legalPresent) {
-  const urls = [ORIGIN + '/'];
-  for (const ym of ctx.months) if (ctx.monthDates(ym).some(ctx.isOpen)) urls.push(`${ORIGIN}/d/${ym}/`);
-  for (const ym of ctx.promptMonths) urls.push(`${ORIGIN}/prompts/${ym}/`);
-  for (const d of ctx.dates) if (ctx.isOpen(d)) urls.push(`${ORIGIN}/d/${d}/`);
-  for (const f of legalPresent) urls.push(`${ORIGIN}/${f}`);
+// A day opens on the morning after it, so that is its lastmod; a month or
+// prompts page last changed when its latest open day opened; the landing page
+// changes every morning. Bing (which ChatGPT search reads) weighs lastmod when
+// it decides what to recrawl. Legal pages carry none.
+export function dayAfter(iso) {
+  const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + 1);
+  return t.toISOString().slice(0, 10);
+}
+function sitemap(ctx, legalPresent, today) {
+  const urls = [[ORIGIN + '/', today]];
+  const lastOpen = (ym) => ctx.monthDates(ym).filter(ctx.isOpen).pop();
+  for (const ym of ctx.months) if (lastOpen(ym)) urls.push([`${ORIGIN}/d/${ym}/`, dayAfter(lastOpen(ym))]);
+  for (const ym of ctx.promptMonths) urls.push([`${ORIGIN}/prompts/${ym}/`, dayAfter(lastOpen(ym))]);
+  for (const d of ctx.dates) if (ctx.isOpen(d)) urls.push([`${ORIGIN}/d/${d}/`, dayAfter(d)]);
+  for (const f of legalPresent) urls.push([`${ORIGIN}/${f}`, null]);
   return '<?xml version="1.0" encoding="UTF-8"?>\n'
     + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + urls.map((u) => `  <url><loc>${escText(u)}</loc></url>`).join('\n')
+    + urls.map(([u, m]) => `  <url><loc>${escText(u)}</loc>${m ? `<lastmod>${m}</lastmod>` : ''}</url>`).join('\n')
     + '\n</urlset>\n';
 }
 
@@ -644,7 +653,7 @@ export function render(siteDir, today) {
   for (const ym of months) out.set(`d/${ym}/index.html`, monthPage(ym, ctx));
   for (const ym of ctx.promptMonths) out.set(`prompts/${ym}/index.html`, promptsPage(ym, ctx));
   const legalPresent = LEGAL.filter((f) => fs.existsSync(path.join(siteDir, f)));
-  out.set('sitemap.xml', sitemap(ctx, legalPresent));
+  out.set('sitemap.xml', sitemap(ctx, legalPresent, today));
   out.set('robots.txt', ROBOTS);
   const indexPath = path.join(siteDir, 'index.html');
   const index = fs.readFileSync(indexPath, 'utf8');

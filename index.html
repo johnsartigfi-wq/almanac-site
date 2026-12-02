@@ -6,6 +6,7 @@
 <meta name="apple-itunes-app" content="app-id=6791434766">
 <title>The Frequency Almanac · Every day has a true name</title>
 <meta name="description" content="A daily companion from Vayelion Soul Maps: an original name for every day, drawn from where the world's wisdom traditions converge. An invitation, not a forecast.">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://almanac.vayelion.com/#org","name":"Vayelion Soul Maps","url":"https://almanac.vayelion.com/","email":"support@vayelion.com","sameAs":["https://www.etsy.com/shop/VayelionSoulMaps"]},{"@type":"WebSite","@id":"https://almanac.vayelion.com/#site","name":"The Frequency Almanac","url":"https://almanac.vayelion.com/","publisher":{"@id":"https://almanac.vayelion.com/#org"},"inLanguage":"en"},{"@type":"MobileApplication","@id":"https://almanac.vayelion.com/#app","name":"The Frequency Almanac","description":"A daily reflection app: an original name for every day, drawn from where the world's wisdom traditions converge, with a reflection, a journal question, a small practice and one line to keep. An invitation, not a forecast.","operatingSystem":"iOS, Android","applicationCategory":"LifestyleApplication","url":"https://almanac.vayelion.com/","image":"https://almanac.vayelion.com/hero.png","installUrl":["https://apps.apple.com/app/id6791434766","https://play.google.com/store/apps/details?id=com.vayelion.frequencyalmanac"],"sameAs":["https://apps.apple.com/app/id6791434766","https://play.google.com/store/apps/details?id=com.vayelion.frequencyalmanac"],"publisher":{"@id":"https://almanac.vayelion.com/#org"},"offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Every day's name, free"},{"@type":"Offer","price":"3.99","priceCurrency":"USD","description":"Monthly subscription"},{"@type":"Offer","price":"24.99","priceCurrency":"USD","description":"Yearly subscription, 7-day free trial"}]},{"@type":"FAQPage","@id":"https://almanac.vayelion.com/#faq","mainEntity":[{"@type":"Question","name":"What is The Frequency Almanac?","acceptedAnswer":{"@type":"Answer","text":"A daily reflection app for iPhone and Android, from Vayelion Soul Maps. Each morning it gives the day an original name, drawn from what the world's wisdom traditions, feast days, seasons and histories keep on that date, with a short reflection, a question to journal with, a small practice, and one line to keep."}},{"@type":"Question","name":"Is it free?","acceptedAnswer":{"@type":"Answer","text":"Every day's name is free, with its keywords, why it carries that name, the opening of its reflection, a question to carry, a small practice, its closing line, a card to share, and the three most recent past days. In the US a subscription is $3.99 a month, or $24.99 a year with a 7-day free trial; it opens each day's full reading, every past day in the app, and the personal cycles in the numerology snapshot."}},{"@type":"Question","name":"Is it a horoscope?","acceptedAnswer":{"@type":"Answer","text":"No. A horoscope tells you what a day holds for you. The Almanac names the day itself and offers a question; what it means is yours to find. No predictions. No lucky numbers. No warnings."}},{"@type":"Question","name":"Can I read past days?","acceptedAnswer":{"@type":"Answer","text":"Yes. Each day's page opens on this site the morning after, with its reflection, its question and its practice. The months are listed below, each with its journal prompts."}},{"@type":"Question","name":"What happens to my information?","acceptedAnswer":{"@type":"Answer","text":"The name and birthdate you give for the numerology snapshot stay on your phone and are never sent anywhere. There is no account to make."}}]}]}</script>
 <style>
   :root { --ink: #ece5d4; --soft: #b3a98f; --gold: #cfa851; --goldDeep: #a8873c; --bg: #181419; --bg2: #0d0b10; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -27,6 +28,10 @@
   .cta:hover { background: rgba(207,168,81,0.08); }
   .badges { margin-top: 34px; display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; }
   .badges img { height: 54px; width: auto; display: block; }
+  .about { margin: 44px auto 0; max-width: 520px; text-align: left; }
+  .about h2 { font-size: 15px; letter-spacing: 3px; font-weight: 400; text-transform: uppercase; color: var(--gold); text-align: center; margin-bottom: 8px; }
+  .about h3 { font-size: 18px; font-weight: 400; color: var(--ink); margin-top: 22px; }
+  .about p { font-size: 16px; line-height: 1.65; color: var(--soft); margin-top: 6px; }
   /* Today's name is the first thing a visitor sees. Everything about it is
      decided in <head>, before the first paint, so nothing on the page ever
      moves: the block is switched on by a class on <html>, and the one row of
@@ -183,7 +188,21 @@ window.__almanacDays=/*DAYS-START*/{"10768728":"p8QF+XVEitSjmPiZmaTiOms=","11768
 
   <a class="cta" href="https://www.etsy.com/shop/VayelionSoulMaps">Soul Frequency Blueprints, on Etsy</a>
 
-  <!--MONTHS-START--><nav class="months" aria-label="Past days"><p class="months-head">Past days, open to read</p><p><a href="d/2026-07/">July 2026</a> &nbsp;&#10022;&nbsp; <a href="d/2026-08/">August 2026</a> &nbsp;&#10022;&nbsp; <a href="d/2026-09/">September 2026</a> &nbsp;&#10022;&nbsp; <a href="d/2026-10/">October 2026</a> &nbsp;&#10022;&nbsp; <a href="d/2026-11/">November 2026</a></p></nav><!--MONTHS-END-->
+  <section class="about" aria-labelledby="about-head">
+    <h2 id="about-head">About the Almanac</h2>
+    <h3>What is The Frequency Almanac?</h3>
+    <p>A daily reflection app for iPhone and Android, from Vayelion Soul Maps. Each morning it gives the day an original name, drawn from what the world's wisdom traditions, feast days, seasons and histories keep on that date, with a short reflection, a question to journal with, a small practice, and one line to keep.</p>
+    <h3>Is it free?</h3>
+    <p>Every day's name is free, with its keywords, why it carries that name, the opening of its reflection, a question to carry, a small practice, its closing line, a card to share, and the three most recent past days. In the US a subscription is $3.99 a month, or $24.99 a year with a 7-day free trial; it opens each day's full reading, every past day in the app, and the personal cycles in the numerology snapshot.</p>
+    <h3>Is it a horoscope?</h3>
+    <p>No. A horoscope tells you what a day holds for you. The Almanac names the day itself and offers a question; what it means is yours to find. No predictions. No lucky numbers. No warnings.</p>
+    <h3>Can I read past days?</h3>
+    <p>Yes. Each day's page opens on this site the morning after, with its reflection, its question and its practice. The months are listed below, each with its journal prompts.</p>
+    <h3>What happens to my information?</h3>
+    <p>The name and birthdate you give for the numerology snapshot stay on your phone and are never sent anywhere. There is no account to make.</p>
+  </section>
+
+  <!--MONTHS-START--><nav class="months" aria-label="Past days"><p class="months-head">Past days, open to read</p><p><a href="d/2026-07/">July 2026</a> &nbsp;&#10022;&nbsp; <a href="d/2026-08/">August 2026</a> &nbsp;&#10022;&nbsp; <a href="d/2026-09/">September 2026</a> &nbsp;&#10022;&nbsp; <a href="d/2026-10/">October 2026</a> &nbsp;&#10022;&nbsp; <a href="d/2026-11/">November 2026</a> &nbsp;&#10022;&nbsp; <a href="d/2026-12/">December 2026</a></p></nav><!--MONTHS-END-->
 
   <footer>
     <a href="privacy.html">Privacy</a> &nbsp;&#10022;&nbsp;
