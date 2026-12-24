@@ -12,14 +12,14 @@
 <meta property="og:title" content="Wednesday, February 3 · The Frequency Almanac">
 <meta property="og:description" content="Every day has a name. Open to see what this one is called.">
 <meta property="og:url" content="https://almanac.vayelion.com/d/2027-02-03/">
-<meta property="og:image" content="https://almanac.vayelion.com/d/og/2027-02-03.jpg">
+<meta property="og:image" content="https://almanac.vayelion.com/share-home.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="An engraved plate from The Frequency Almanac for Wednesday, February 3, 2027">
+<meta property="og:image:alt" content="The Frequency Almanac: a golden letter V with a river winding through it, beneath a four-pointed star">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Wednesday, February 3 · The Frequency Almanac">
 <meta name="twitter:description" content="Every day has a name. Open to see what this one is called.">
-<meta name="twitter:image" content="https://almanac.vayelion.com/d/og/2027-02-03.jpg">
+<meta name="twitter:image" content="https://almanac.vayelion.com/share-home.jpg">
 <style>
   :root { --ink: #ece5d4; --soft: #b3a98f; --gold: #cfa851; --goldDeep: #a8873c; --bg: #181419; --bg2: #0d0b10; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -34,21 +34,23 @@
   .day { margin: 0 auto; padding: 26px 18px 28px; width: 100%; max-width: 520px;
          border: 1px solid #4a3f26; border-radius: 10px; background: rgba(207,168,81,0.04); }
   .day { overflow-wrap: anywhere; }
-  .day .date { font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--soft); }
+  .day .date { font-weight: 400; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--soft); }
   .open, .sealed { display: none; }
   .is-open .open, .is-sealed .sealed { display: block; }
   .is-open .plain, .is-sealed .plain { display: none; }
   .plain, .sealed { margin-top: 16px; font-style: italic; font-size: 18px; line-height: 1.6; color: var(--soft); }
   .lead { margin-top: 14px; font-style: italic; font-size: 17px; color: var(--soft); }
-  .name { margin-top: 6px; font-style: italic; font-size: 36px; font-size: clamp(30px, 7.5vw, 46px);
+  .name { margin-top: 6px; font-weight: 400; font-style: italic; font-size: 36px; font-size: clamp(30px, 7.5vw, 46px);
           line-height: 1.2; color: var(--gold); }
   .keys { margin-top: 14px; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; line-height: 1.9; color: var(--soft); }
   .closing { margin-top: 18px; font-style: italic; font-size: 18px; line-height: 1.6; color: var(--ink); }
   .badges { margin-top: 30px; display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; }
   .badges img { height: 54px; width: auto; display: block; }
-  .cta { display: inline-block; margin-top: 22px; padding: 13px 30px; border: 1px solid var(--goldDeep);
-         border-radius: 8px; color: var(--gold); text-decoration: none; font-size: 16px; }
-  .cta:hover { background: rgba(207,168,81,0.08); }
+  .has-app { display: inline-block; margin-top: 18px; padding: 8px 4px; color: var(--soft); font-size: 15px;
+             line-height: 1.5; text-decoration: underline; text-decoration-color: #6f5f38; text-underline-offset: 4px; }
+  @media (hover: hover) and (pointer: fine) { .has-app { display: none; } }
+  .nav { margin-top: 30px; font-size: 16px; line-height: 1.5; }
+  .nav a { display: block; padding: 8px 0; color: var(--gold); text-decoration: none; }
   .home { margin-top: 30px; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; }
   .home a { color: var(--gold); text-decoration: none; border-bottom: 1px solid var(--goldDeep); padding-bottom: 2px; }
   footer { margin-top: 56px; font-size: 13px; color: var(--soft); line-height: 2; }
@@ -109,15 +111,15 @@ window.__page = { date: "2027-02-03", sealed: "lZzCrysJrXjd7bS77YRnxPR3/oPx80MfN
   <a class="brand" href="../../">The Frequency Almanac</a>
   <div class="divider"><span class="ln"></span><span>&#10022;</span><span class="ln"></span></div>
   <section class="day" id="day">
-    <div class="date">Wednesday, February 3, 2027</div>
+    <h1 class="date">Wednesday, February 3, 2027</h1>
     <p class="plain">Every day has a name.</p>
     <div class="open">
       <div class="lead">February 3 is called</div>
-      <div class="name" id="day-name"></div>
+      <h2 class="name" id="day-name"></h2>
       <div class="keys" id="day-keys"></div>
       <p class="closing" id="day-closing"></p>
     </div>
-    <p class="sealed">This page is still sealed. It opens on the morning of February 3.</p>
+    <p class="sealed">This page is still sealed. Its name opens on the morning of February 3, and its reflection the day after.</p>
   </section>
   <script>
   (function () {
@@ -132,7 +134,7 @@ window.__page = { date: "2027-02-03", sealed: "lZzCrysJrXjd7bS77YRnxPR3/oPx80MfN
   })();
   </script>
 
-  <div class="badges">
+  <div class="badges" id="get-the-app">
     <a id="store-apple" href="https://apps.apple.com/app/apple-store/id6791434766?pt=129156050&amp;ct=d&amp;mt=8"><img src="../../badge-appstore.svg" alt="Download on the App Store" width="162" height="54"></a>
     <a id="store-google" href="https://play.google.com/store/apps/details?id=com.vayelion.frequencyalmanac&amp;referrer=utm_source%3Dalmanac_site%26utm_medium%3Dd%26utm_campaign%3Dday_page"><img src="../../badge-googleplay.png" alt="Get it on Google Play" width="181" height="54"></a>
   </div>
@@ -156,7 +158,7 @@ window.__page = { date: "2027-02-03", sealed: "lZzCrysJrXjd7bS77YRnxPR3/oPx80MfN
   })();
   </script>
 
-  <div class="open"><a class="cta" href="frequencyalmanac://day/2027-02-03">Open in the app</a></div>
+  <div class="open"><a class="has-app" href="frequencyalmanac://day/2027-02-03">Already have the app? Open this day</a></div>
 
   <p class="home"><a href="../../">Find out what today is called</a></p>
 

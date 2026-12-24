@@ -14,12 +14,17 @@
 //   node tools/indexnow.mjs --site . --all      every URL in sitemap.xml
 //   add --dry to print the URLs and send nothing
 //
+// Only public pages are sent: what the sitemap lists, and the sitemap itself. A
+// sealed day's page changes on the morning before it opens too, and a crawler
+// called to it then would find nothing to read (2026-12-23).
+//
 // It never fails the caller: any problem is printed and it exits 0, because a
 // missed ping costs nothing that the next morning's ping and the sitemap don't
 // recover.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const ORIGIN = 'https://almanac.vayelion.com';
 const ENDPOINT = 'https://api.indexnow.org/indexnow';
@@ -48,9 +53,15 @@ function sitemapUrls(siteDir) {
   return [...sm.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
 }
 
+// The changed pages a search engine may be told about, from the changed files.
+export function publicUrls(siteDir, files) {
+  const listed = new Set([...sitemapUrls(siteDir), `${ORIGIN}/sitemap.xml`]);
+  return [...new Set(files.map(urlOf).filter((u) => u && listed.has(u)))];
+}
+
 function changedUrls(siteDir) {
   const out = execFileSync('git', ['-C', siteDir, 'diff', '--name-only', 'HEAD~1', 'HEAD'], { encoding: 'utf8' });
-  return out.split('\n').map((l) => l.trim()).filter(Boolean).map(urlOf).filter(Boolean);
+  return publicUrls(siteDir, out.split('\n').map((l) => l.trim()).filter(Boolean));
 }
 
 async function main(argv) {
@@ -72,4 +83,5 @@ async function main(argv) {
   console.log(`IndexNow answered ${res.status} ${res.statusText}`);
 }
 
-main(process.argv.slice(2)).catch((e) => console.log('IndexNow: ' + e.message + ' (not fatal)'));
+const invoked = !!process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invoked) main(process.argv.slice(2)).catch((e) => console.log('IndexNow: ' + e.message + ' (not fatal)'));

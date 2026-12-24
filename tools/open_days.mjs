@@ -16,7 +16,12 @@
 //                           SEALED page, the same client-side seal as before.
 //   d/<YYYY-MM>/index.html  the month: open days by name, the rest by date only
 //   prompts/<YYYY-MM>/      the free questions of that month's open days
-//   sitemap.xml, robots.txt, and the month links block in index.html
+//   sitemap.xml, robots.txt, and the month links block in index.html, with the
+//                           latest open day by name
+//
+// No page links to a day that has not opened, or to a month that has not begun
+// (2026-12-23): a crawler that followed those links met a near-empty page for
+// every sealed day. The link appears the morning the day opens.
 //
 // The release (python tools/site/build_site_pages.py) and the daily GitHub
 // Action (.github/workflows/open-days.yml) both run THIS file, so what a
@@ -42,6 +47,25 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_RE = /^\d{4}-\d{2}$/;
 const LEGAL = ['privacy.html', 'terms.html', 'support.html'];
 const DIAMOND = '\u2726';
+// Every page of a day before this one was first written on this date, so no
+// sitemap date is earlier than it.
+const FIRST_WRITTEN = '2026-10-05';
+const HOME_IMAGE = `${ORIGIN}/share-home.jpg`;
+const HOME_IMAGE_ALT = 'The Frequency Almanac: a golden letter V with a river winding through it, beneath a four-pointed star';
+
+// The app's Open Days (src/openDay.ts): on each of these dates that day's whole
+// page is free to every reader, so no page may say then that the rest of a day
+// opens with Premium (2026-12-23). The run after the last of them changes the
+// line on every open page by itself. verify_site_pages.js reads the dates from
+// the app and fails if these fall out of step with it.
+const OPEN_DAYS = { first: '2026-12-21', last: '2027-01-01' };
+const FREE_LINE = "Each morning's name, reading, question and practice are free in the app.";
+export function inAppLine(today) {
+  if (today >= OPEN_DAYS.first && today <= OPEN_DAYS.last) {
+    return `${FREE_LINE} Through ${labels(OPEN_DAYS.last).monthDay}, the whole page of each new day is open there too, on its own day.`;
+  }
+  return `${FREE_LINE} The traditions, the theme, and the full sets of questions and practices open with Premium.`;
+}
 
 // ---------------------------------------------------------------- store links
 // THE SHARE LINK CONTRACT: ct is "send" or "q" when the visitor arrived by a
@@ -98,7 +122,7 @@ const jsonLd = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c').replace(/>/
 // The badges carry ids so the src script can swap in the matching campaign
 // link. The art is the stores' own files, never redrawn.
 function badges(rel, ct, campaign) {
-  return `  <div class="badges">
+  return `  <div class="badges" id="get-the-app">
     <a id="store-apple" href="${escAttr(appleUrl(ct))}"><img src="${rel}badge-appstore.svg" alt="Download on the App Store" width="162" height="54"></a>
     <a id="store-google" href="${escAttr(googleUrl(ct, campaign))}"><img src="${rel}badge-googleplay.png" alt="Get it on Google Play" width="181" height="54"></a>
   </div>`;
@@ -139,6 +163,38 @@ function footer(rel) {
   </footer>`;
 }
 
+// One quiet line near the top of a long page, down to the badges already there.
+// A link inside the page, never a second pair of badges: their ids are the ones
+// the src script finds.
+const hint = (text) => `  <p class="hint"><a href="#get-the-app">${text}</a></p>`;
+
+// For someone who has the app. The address opens nothing without it, so the
+// words say who it is for, and a computer does not show it at all.
+const appLink = (date) => `<a class="has-app" href="${APP_SCHEME}://day/${date}">Already have the app? Open this day</a>`;
+
+// The newest day a visitor can read in full, by date and name.
+function latestOpenLink(ctx) {
+  const d = ctx.latestOpen;
+  if (!d) return '';
+  return `<a href="../${d}/">Open to read: ${escText(`${labels(d).monthDay}, ${ctx.day(d).n}`)}</a>`;
+}
+
+// What a shared link to a month or prompts page shows: its own title and
+// description, and the one picture made from the logo. Never a day's picture.
+function shareTags({ title, desc, url }) {
+  return `<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Frequency Almanac">
+<meta property="og:title" content="${escAttr(title)}">
+<meta property="og:description" content="${escAttr(desc)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${HOME_IMAGE}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${escAttr(HOME_IMAGE_ALT)}">
+<meta name="twitter:card" content="summary_large_image">
+`;
+}
+
 // The open, month and prompts pages share the sealed page's palette and type.
 const BASE_CSS = `  :root { --ink: #ece5d4; --soft: #b3a98f; --gold: #cfa851; --goldDeep: #a8873c; --bg: #181419; --bg2: #0d0b10; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -160,7 +216,11 @@ const BASE_CSS = `  :root { --ink: #ece5d4; --soft: #b3a98f; --gold: #cfa851; --
   h1.page { font-style: italic; font-size: 34px; font-size: clamp(28px, 7vw, 42px); line-height: 1.2; color: var(--gold); }
   .keys { margin-top: 14px; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; line-height: 1.9; color: var(--soft); }
   .reading { margin-top: 18px; font-style: italic; font-size: 17px; line-height: 1.65; color: var(--ink); }
-  .plate { display: inline-block; margin: 28px auto 0; padding: 8px; max-width: 100%;
+  .hint { margin-top: 20px; font-size: 15px; line-height: 1.6; }
+  .hint a { display: inline-block; padding: 6px 4px; color: var(--soft); text-decoration: underline;
+            text-decoration-color: #6f5f38; text-underline-offset: 4px; }
+  /* A block of its full width before the picture arrives, so the text under it never jumps. */
+  .plate { display: block; width: 100%; max-width: 578px; margin: 28px auto 0; padding: 8px;
            background: #fbf7ee; border: 1px solid #4a3f26; border-radius: 6px; }
   .plate img { display: block; width: 100%; max-width: 560px; height: auto; }
   .text { max-width: 560px; margin: 0 auto; text-align: left; }
@@ -174,16 +234,20 @@ const BASE_CSS = `  :root { --ink: #ece5d4; --soft: #b3a98f; --gold: #cfa851; --
   .intro { margin-top: 14px; font-style: italic; font-size: 17px; line-height: 1.6; color: var(--soft); }
   .badges { margin-top: 30px; display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; }
   .badges img { height: 54px; width: auto; display: block; }
-  .cta { display: inline-block; margin-top: 22px; padding: 13px 30px; border: 1px solid var(--goldDeep);
-         border-radius: 8px; color: var(--gold); text-decoration: none; font-size: 16px; }
-  .cta:hover { background: rgba(207,168,81,0.08); }
+  .has-app { display: inline-block; margin-top: 18px; padding: 8px 4px; color: var(--soft); font-size: 15px;
+             line-height: 1.5; text-decoration: underline; text-decoration-color: #6f5f38; text-underline-offset: 4px; }
+  @media (hover: hover) and (pointer: fine) { .has-app { display: none; } }
   .nav { margin-top: 34px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 20px; font-size: 15px; line-height: 1.5; }
   .nav a, .home a, .days a, .prompts a { color: var(--gold); text-decoration: none; }
+  .nav a { padding: 10px 0; }
   .nav .up { flex-basis: 100%; text-align: center; letter-spacing: 2px; text-transform: uppercase; font-size: 14px; }
   .home { margin-top: 30px; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; }
   .home a { border-bottom: 1px solid var(--goldDeep); padding-bottom: 2px; }
   .days, .prompts { list-style: none; margin: 26px auto 0; max-width: 560px; text-align: left; }
-  .days li { padding: 10px 2px; border-bottom: 1px solid #2c2619; font-size: 17px; line-height: 1.5; }
+  .days li { border-bottom: 1px solid #2c2619; font-size: 17px; line-height: 1.5; }
+  .days .row { display: block; padding: 10px 2px; }
+  .latest { margin-top: 18px; font-size: 16px; line-height: 1.5; }
+  .latest a { display: inline-block; padding: 8px 4px; color: var(--gold); text-decoration: none; }
   .days .d { display: inline-block; min-width: 7.5em; color: var(--soft); font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
   .days .n { font-style: italic; }
   .days .sealed { color: var(--soft); font-style: italic; }
@@ -221,11 +285,27 @@ function breadcrumb(items) {
 // Today and every later day. The seal and its two scripts are exactly the
 // ones the site has carried since 9/24; the payload now also holds the free
 // fields the opener needs on the morning after, which the page never reads.
-function sealedPage(date, sealed) {
+// Today's page and tomorrow's also link the latest day open to read, so someone
+// sent a link on the day itself has a whole page to go on to. Tomorrow's has it
+// already because at midnight it is today's, hours before this file runs again.
+// No other sealed page does: a link on all of them would rewrite them all daily.
+// The same two show their own engraved plate and date when shared: the app opens
+// a day by the reader's calendar, and somewhere it is tomorrow already. A day
+// that has opened nowhere shows the logo picture, not its plate (2026-12-23).
+function sealedPage(date, sealed, ctx) {
   const lab = labels(date);
   const title = `${lab.weekday}, ${lab.monthDay} \u00b7 The Frequency Almanac`;
   const url = `${ORIGIN}/d/${date}/`;
-  const image = `${ORIGIN}/d/og/${date}.jpg`;
+  const near = date <= dayAfter(ctx.today);
+  const image = near ? `${ORIGIN}/d/og/${date}.jpg` : HOME_IMAGE;
+  const imageAlt = near ? `An engraved plate from The Frequency Almanac for ${lab.full}` : HOME_IMAGE_ALT;
+  const last = ctx.latestOpen;
+  const onward = near && last ? `
+  <nav class="nav" aria-label="Past days">
+    ${latestOpenLink(ctx)}
+    <a href="../${last.slice(0, 7)}/">All of ${monthLabel(last.slice(0, 7))}</a>
+  </nav>
+` : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -243,7 +323,7 @@ function sealedPage(date, sealed) {
 <meta property="og:image" content="${image}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="An engraved plate from The Frequency Almanac for ${lab.full}">
+<meta property="og:image:alt" content="${escAttr(imageAlt)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${SEALED_DESC}">
@@ -262,21 +342,23 @@ function sealedPage(date, sealed) {
   .day { margin: 0 auto; padding: 26px 18px 28px; width: 100%; max-width: 520px;
          border: 1px solid #4a3f26; border-radius: 10px; background: rgba(207,168,81,0.04); }
   .day { overflow-wrap: anywhere; }
-  .day .date { font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--soft); }
+  .day .date { font-weight: 400; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--soft); }
   .open, .sealed { display: none; }
   .is-open .open, .is-sealed .sealed { display: block; }
   .is-open .plain, .is-sealed .plain { display: none; }
   .plain, .sealed { margin-top: 16px; font-style: italic; font-size: 18px; line-height: 1.6; color: var(--soft); }
   .lead { margin-top: 14px; font-style: italic; font-size: 17px; color: var(--soft); }
-  .name { margin-top: 6px; font-style: italic; font-size: 36px; font-size: clamp(30px, 7.5vw, 46px);
+  .name { margin-top: 6px; font-weight: 400; font-style: italic; font-size: 36px; font-size: clamp(30px, 7.5vw, 46px);
           line-height: 1.2; color: var(--gold); }
   .keys { margin-top: 14px; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; line-height: 1.9; color: var(--soft); }
   .closing { margin-top: 18px; font-style: italic; font-size: 18px; line-height: 1.6; color: var(--ink); }
   .badges { margin-top: 30px; display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; }
   .badges img { height: 54px; width: auto; display: block; }
-  .cta { display: inline-block; margin-top: 22px; padding: 13px 30px; border: 1px solid var(--goldDeep);
-         border-radius: 8px; color: var(--gold); text-decoration: none; font-size: 16px; }
-  .cta:hover { background: rgba(207,168,81,0.08); }
+  .has-app { display: inline-block; margin-top: 18px; padding: 8px 4px; color: var(--soft); font-size: 15px;
+             line-height: 1.5; text-decoration: underline; text-decoration-color: #6f5f38; text-underline-offset: 4px; }
+  @media (hover: hover) and (pointer: fine) { .has-app { display: none; } }
+  .nav { margin-top: 30px; font-size: 16px; line-height: 1.5; }
+  .nav a { display: block; padding: 8px 0; color: var(--gold); text-decoration: none; }
   .home { margin-top: 30px; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; }
   .home a { color: var(--gold); text-decoration: none; border-bottom: 1px solid var(--goldDeep); padding-bottom: 2px; }
   footer { margin-top: 56px; font-size: 13px; color: var(--soft); line-height: 2; }
@@ -337,15 +419,15 @@ window.__page = { date: "${date}", sealed: "${sealed}" };
   <a class="brand" href="../../">The Frequency Almanac</a>
   <div class="divider"><span class="ln"></span><span>&#10022;</span><span class="ln"></span></div>
   <section class="day" id="day">
-    <div class="date">${lab.full}</div>
+    <h1 class="date">${lab.full}</h1>
     <p class="plain">Every day has a name.</p>
     <div class="open">
       <div class="lead">${lab.monthDay} is called</div>
-      <div class="name" id="day-name"></div>
+      <h2 class="name" id="day-name"></h2>
       <div class="keys" id="day-keys"></div>
       <p class="closing" id="day-closing"></p>
     </div>
-    <p class="sealed">This page is still sealed. It opens on the morning of ${lab.monthDay}.</p>
+    <p class="sealed">This page is still sealed. Its name opens on the morning of ${lab.monthDay}, and its reflection the day after.</p>
   </section>
   <script>
   (function () {
@@ -363,8 +445,8 @@ window.__page = { date: "${date}", sealed: "${sealed}" };
 ${badges('../../', 'd', 'day_page')}
 ${srcScript()}
 
-  <div class="open"><a class="cta" href="${APP_SCHEME}://day/${date}">Open in the app</a></div>
-
+  <div class="open">${appLink(date)}</div>
+${onward}
   <p class="home"><a href="../../">Find out what today is called</a></p>
 
 ${footer('../../')}
@@ -379,9 +461,10 @@ ${footer('../../')}
 // app's order (app/day/[date].tsx with isPremium false): the name card (date,
 // name, keywords, the doorway reading from src/cards.ts), the plate, the first
 // Overall Frequency paragraph, one reflection question, one practice, then
-// where the app shows its paywall one line saying the rest lives in the app,
-// then the aphorism. Nothing premium: no traditions, no theme, no second
-// question or practice.
+// where the app shows its paywall one line saying what is free each morning and
+// what opens with Premium (or, while the app's Open Days run, that the whole
+// page of each new day is open), then the aphorism. Nothing premium: no
+// traditions, no theme, no second question or practice.
 function openPage(date, day, plate, ctx) {
   const lab = labels(date);
   const title = `${day.n} \u00b7 ${lab.long} reflection \u00b7 The Frequency Almanac`;
@@ -390,6 +473,10 @@ function openPage(date, day, plate, ctx) {
   const image = `${ORIGIN}/d/og/${date}.jpg`;
   const monthUrl = `${ORIGIN}/d/${lab.month}/`;
   const plateUrl = plate ? `${ORIGIN}/d/plate/${date}.jpg` : null;
+  // What a search result says: the page's own first three keywords, which often
+  // hold the plain word for the day (Thanksgiving, Solstice), then its question.
+  // A shared link keeps the question alone.
+  const desc = `${day.k.slice(0, 3).join(', ')}. ${day.q}`;
   const article = {
     '@context': 'https://schema.org', '@type': 'Article',
     headline: h1Text, description: day.q, datePublished: date,
@@ -419,16 +506,14 @@ function openPage(date, day, plate, ctx) {
 <script type="application/ld+json">${jsonLd(crumbs)}</script>
 `;
   const navLink = (d, word) => {
-    if (!d) return '<span></span>';
-    const l = labels(d);
-    const open = ctx.isOpen(d);
-    const text = open ? `${l.monthDay}, ${ctx.day(d).n}` : l.monthDay;
+    if (!d || !ctx.isOpen(d)) return '<span></span>';
+    const text = `${labels(d).monthDay}, ${ctx.day(d).n}`;
     return `<a href="../${d}/" rel="${word === 'Previous' ? 'prev' : 'next'}">${word}: ${escText(text)}</a>`;
   };
   const plateHtml = plate
     ? `\n  <figure class="plate"><img src="../plate/${date}.jpg" alt="${escAttr(day.s ? 'An engraving of ' + day.s : 'The engraved plate for ' + lab.long)}" width="${plate[0]}" height="${plate[1]}"></figure>`
     : '';
-  return `${head({ title, desc: day.q, url, banner: `app-id=${APP_ID}, app-argument=${APP_SCHEME}://day/${date}`, extra })}
+  return `${head({ title, desc, url, banner: `app-id=${APP_ID}, app-argument=${APP_SCHEME}://day/${date}`, extra })}
 <body>
 <main>
   <a class="brand" href="../../">The Frequency Almanac</a>
@@ -439,7 +524,8 @@ function openPage(date, day, plate, ctx) {
     <h1><span class="lead">${lab.long}:</span> <span class="name">${escText(day.n)}</span></h1>
     <div class="keys">${day.k.map(escText).join(`  ${DIAMOND}  `)}</div>
     <p class="reading">${escText(day.r)}</p>
-  </header>${plateHtml}
+  </header>
+${hint('Today has a name too. It is free each morning in the app.')}${plateHtml}
   <div class="text">
     <h2>Overall Frequency</h2>
     <p>${escText(day.f)}</p>
@@ -448,7 +534,7 @@ function openPage(date, day, plate, ctx) {
     <h2>A Practice for Today</h2>
     <p>${escText(day.p)}</p>
   </div>
-  <p class="inapp">The rest of this day lives in the app: its traditions, its theme, and the fuller set of questions and practices.</p>
+  <p class="inapp">${inAppLine(ctx.today)}</p>
   <div class="text">
     <h2>Universal Guidance</h2>
     <p class="gem">&#10022;</p>
@@ -459,7 +545,7 @@ function openPage(date, day, plate, ctx) {
 ${badges('../../', 'd', 'day_page')}
 ${srcScript()}
 
-  <div><a class="cta" href="${APP_SCHEME}://day/${date}">Open in the app</a></div>
+  <div>${appLink(date)}</div>
 
   <nav class="nav" aria-label="Days">
     ${navLink(ctx.prev(date), 'Previous')}
@@ -488,16 +574,18 @@ function monthPage(ym, ctx) {
   const items = dates.map((d) => {
     const l = labels(d);
     if (ctx.isOpen(d)) {
-      return `    <li><a href="../${d}/"><span class="d">${l.monthDay}</span> <span class="n">${escText(ctx.day(d).n)}</span></a></li>`;
+      return `    <li><a class="row" href="../${d}/"><span class="d">${l.monthDay}</span> <span class="n">${escText(ctx.day(d).n)}</span></a></li>`;
     }
-    return `    <li><a href="../${d}/"><span class="d">${l.monthDay}</span> <span class="sealed">still sealed</span></a></li>`;
+    return `    <li><span class="row"><span class="d">${l.monthDay}</span> <span class="sealed">still sealed</span></span></li>`;
   }).join('\n');
-  const months = ctx.months;
-  const i = months.indexOf(ym);
-  const prevM = i > 0 ? months[i - 1] : null;
-  const nextM = i < months.length - 1 ? months[i + 1] : null;
+  // only months that have begun are linked, from any month page
+  const prevM = ctx.promptMonths.filter((m) => m < ym).pop() || null;
+  const nextM = ctx.promptMonths.find((m) => m > ym) || null;
+  // the newest open day sits far down its own month's list, so name it first
+  const latest = ctx.latestOpen && ctx.latestOpen.startsWith(ym + '-')
+    ? `\n  <p class="latest">${latestOpenLink(ctx)}</p>` : '';
   const robots = anyOpen ? '' : '<meta name="robots" content="noindex">\n';
-  const extra = `${robots}<script type="application/ld+json">${jsonLd(crumbs)}</script>
+  const extra = `${robots}${shareTags({ title, desc, url })}<script type="application/ld+json">${jsonLd(crumbs)}</script>
 `;
   const promptsLink = ctx.promptMonths.includes(ym)
     ? `\n  <p class="home"><a href="../../prompts/${ym}/">${name} journal prompts</a></p>` : '';
@@ -507,7 +595,8 @@ function monthPage(ym, ctx) {
   <a class="brand" href="../../">The Frequency Almanac</a>
   <div class="divider"><span class="ln"></span><span>&#10022;</span><span class="ln"></span></div>
   <h1 class="page">${name}</h1>
-  <p class="intro">Every day has a name. A day's page opens the morning after it, with its reflection question and one practice; the days still to come stay sealed.</p>
+  <p class="intro">Every day has a name. It opens with its morning, and its reflection, question and practice open here the day after. The days still to come stay sealed.</p>
+${hint("Today's name, reading and question are free each morning in the app.")}${latest}
   <ul class="days">
 ${items}
   </ul>${promptsLink}
@@ -539,7 +628,7 @@ function promptsPage(ym, ctx) {
     const day = ctx.day(d);
     return `    <li><p class="q">${escText(day.q)}</p><p class="from"><a href="../../d/${d}/">${labels(d).monthDay} &nbsp;&#10022;&nbsp; ${escText(day.n)}</a></p></li>`;
   }).join('\n');
-  const extra = `<script type="application/ld+json">${jsonLd(crumbs)}</script>
+  const extra = `${shareTags({ title, desc, url })}<script type="application/ld+json">${jsonLd(crumbs)}</script>
 `;
   return `${head({ title, desc, url, banner: `app-id=${APP_ID}`, extra })}
 <body>
@@ -548,6 +637,7 @@ function promptsPage(ym, ctx) {
   <div class="divider"><span class="ln"></span><span>&#10022;</span><span class="ln"></span></div>
   <h1 class="page">${name} journal prompts</h1>
   <p class="intro">One reflection question for each day of ${name} that has opened, a question to journal with. Each links to its day, with the practice that goes with it.</p>
+${hint("Today's name, reading and question are free each morning in the app.")}
   <ul class="prompts">
 ${items}
   </ul>
@@ -568,7 +658,8 @@ ${footer('../../')}
 // ---------------------------------------------------------------- sitemap, robots, home links
 // A day opens on the morning after it, so that is its lastmod; a month or
 // prompts page last changed when its latest open day opened; the landing page
-// changes every morning. Bing (which ChatGPT search reads) weighs lastmod when
+// changes every morning, because its month block names the latest open day.
+// Nothing is dated before the pages were first written. Bing (which ChatGPT search reads) weighs lastmod when
 // it decides what to recrawl. Legal pages carry none.
 export function dayAfter(iso) {
   const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + 1);
@@ -577,9 +668,10 @@ export function dayAfter(iso) {
 function sitemap(ctx, legalPresent, today) {
   const urls = [[ORIGIN + '/', today]];
   const lastOpen = (ym) => ctx.monthDates(ym).filter(ctx.isOpen).pop();
-  for (const ym of ctx.months) if (lastOpen(ym)) urls.push([`${ORIGIN}/d/${ym}/`, dayAfter(lastOpen(ym))]);
-  for (const ym of ctx.promptMonths) urls.push([`${ORIGIN}/prompts/${ym}/`, dayAfter(lastOpen(ym))]);
-  for (const d of ctx.dates) if (ctx.isOpen(d)) urls.push([`${ORIGIN}/d/${d}/`, dayAfter(d)]);
+  const opened = (d) => (dayAfter(d) < FIRST_WRITTEN ? FIRST_WRITTEN : dayAfter(d));
+  for (const ym of ctx.months) if (lastOpen(ym)) urls.push([`${ORIGIN}/d/${ym}/`, opened(lastOpen(ym))]);
+  for (const ym of ctx.promptMonths) urls.push([`${ORIGIN}/prompts/${ym}/`, opened(lastOpen(ym))]);
+  for (const d of ctx.dates) if (ctx.isOpen(d)) urls.push([`${ORIGIN}/d/${d}/`, opened(d)]);
   for (const f of legalPresent) urls.push([`${ORIGIN}/${f}`, null]);
   return '<?xml version="1.0" encoding="UTF-8"?>\n'
     + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -594,11 +686,13 @@ Allow: /
 Sitemap: ${ORIGIN}/sitemap.xml
 `;
 
-// The landing page links to each month that has begun.
+// The landing page links to the latest open day and to each month that has begun.
 function homeMonths(ctx) {
   const begun = ctx.months.filter((ym) => ctx.monthDates(ym).some(ctx.isOpen));
   const links = begun.map((ym) => `<a href="d/${ym}/">${monthLabel(ym)}</a>`).join(' &nbsp;&#10022;&nbsp; ');
-  return `<!--MONTHS-START--><nav class="months" aria-label="Past days"><p class="months-head">Past days, open to read</p><p>${links}</p></nav><!--MONTHS-END-->`;
+  const d = ctx.latestOpen;
+  const latest = d ? `<p class="latest"><a href="d/${d}/">${escText(`${labels(d).monthDay}, ${ctx.day(d).n}`)}</a></p>` : '';
+  return `<!--MONTHS-START--><nav class="months" aria-label="Past days"><p class="months-head">Past days, open to read</p>${latest}<p>${links}</p></nav><!--MONTHS-END-->`;
 }
 
 // What must never be legible for a sealed day: its name always; its keyword
@@ -639,7 +733,8 @@ export function render(siteDir, today) {
   const months = [...new Set(dates.map((d) => d.slice(0, 7)))];
   const isOpen = (d) => d < today;
   const ctx = {
-    dates, months, isOpen, day: (d) => days[d],
+    today, dates, months, isOpen, day: (d) => days[d],
+    latestOpen: dates.filter(isOpen).pop() || null,
     prev: (d) => { const i = dates.indexOf(d); return i > 0 ? dates[i - 1] : null; },
     next: (d) => { const i = dates.indexOf(d); return i < dates.length - 1 ? dates[i + 1] : null; },
     monthDates: (ym) => dates.filter((d) => d.startsWith(ym + '-')),
@@ -648,7 +743,7 @@ export function render(siteDir, today) {
 
   const out = new Map();
   for (const d of dates) {
-    out.set(`d/${d}/index.html`, isOpen(d) ? openPage(d, days[d], plates[d], ctx) : sealedPage(d, sealedOf[d]));
+    out.set(`d/${d}/index.html`, isOpen(d) ? openPage(d, days[d], plates[d], ctx) : sealedPage(d, sealedOf[d], ctx));
   }
   for (const ym of months) out.set(`d/${ym}/index.html`, monthPage(ym, ctx));
   for (const ym of ctx.promptMonths) out.set(`prompts/${ym}/index.html`, promptsPage(ym, ctx));
