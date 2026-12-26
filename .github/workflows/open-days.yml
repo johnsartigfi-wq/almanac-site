@@ -9,12 +9,12 @@
 # payloads in d/days.json. It needs no dependencies and no secrets, and it
 # commits only when something changed.
 #
-# Every two hours, because GitHub delays scheduled runs: in late November 2026
-# the 07:20 and 08:20 UTC runs fired 9 to 21 hours late (the Dec 1 slots ran
-# at 04:41 and 05:47 UTC on Dec 2, still Dec 1 in Pacific time), so a day
-# could stay sealed until the next evening. A run that finds nothing new
-# commits nothing, and 07:20 / 09:20 UTC still land just after Pacific
-# midnight in summer (00:20 PDT) and winter (01:20 PST).
+# Every two hours, at 20 past each even UTC hour, because GitHub delays
+# scheduled runs: in late November 2026 the two nightly runs of that time fired
+# 9 to 21 hours late (the Dec 1 slots ran at 04:41 and 05:47 UTC on Dec 2,
+# still Dec 1 in Pacific time), so a day could stay sealed until the next
+# evening. A run that finds nothing new commits nothing. The 08:20 UTC run is
+# 00:20 in Pacific winter; the extra 07:20 UTC one is 00:20 in summer.
 name: Open past days
 
 on:
